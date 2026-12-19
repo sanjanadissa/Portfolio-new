@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import GlassSurface from './GlassSurface';
+import { useSurfaceTone } from './useSurfaceTone';
 
 
 // ─── colour tokens ────────────────────────────────────────────────────────────
-// Text is always white — readable on both dark scenes and the cream background
-// because GlassSurface provides enough contrast behind the pill.
-// Only the hamburger button and glass opacity shift on light backgrounds.
+// Text is always white: on dark sections the pill is near-black glass with a
+// silver rim, and on the cream sections GlassSurface's "light" tone turns it
+// into navy ink glass, so white text stays readable on both. The hamburger
+// bars flip colour.
 const DARK = {
   text:         '#ffffff',
   textActive:   '#ffffff',
@@ -13,7 +15,6 @@ const DARK = {
   burgerBorder: '1px solid rgba(255,255,255,0.12)',
   burgerBar:    '#e5e5e5',
   brightness:   45,
-  bgOpacity:    0.1,
 };
 const LIGHT = {
   text:         '#ffffff',
@@ -22,45 +23,17 @@ const LIGHT = {
   burgerBorder: '1px solid rgba(20,12,4,0.22)',
   burgerBar:    '#1a1208',
   brightness:   28,
-  bgOpacity:    0.22,
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const Navigation = () => {
   const [activeSection, setActiveSection] = useState('home');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isLightBg, setIsLightBg] = useState(false);
+  // 'light' while a cream section is behind the nav (shared with Download CV)
+  const isLightBg = useSurfaceTone() === 'light';
   const [isDesktop, setIsDesktop] = useState(
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
-
-  // ── Detect light-background zone via IntersectionObserver ────────────────
-  // Light zone  = #projects or #events visible  AND  #spectral NOT yet visible.
-  // Fires once per zone crossing → zero per-frame overhead.
-  useEffect(() => {
-    let projectsIn = false;
-    let eventsIn   = false;
-    let spectralIn = false;
-
-    const update = () =>
-      setIsLightBg((projectsIn || eventsIn) && !spectralIn);
-
-    const opts = { threshold: 0.05 };
-
-    const observers = [
-      ['projects', (v) => { projectsIn = v; update(); }],
-      ['events',   (v) => { eventsIn   = v; update(); }],
-      ['spectral', (v) => { spectralIn = v; update(); }],
-    ].map(([id, cb]) => {
-      const el = document.getElementById(id);
-      if (!el) return null;
-      const obs = new IntersectionObserver(([e]) => cb(e.isIntersecting), opts);
-      obs.observe(el);
-      return obs;
-    });
-
-    return () => observers.forEach((o) => o?.disconnect());
-  }, []);
 
   // ── Resize ────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -115,37 +88,31 @@ const Navigation = () => {
       <header className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] hidden lg:block">
         <GlassSurface
           width="auto"
-          height="auto"
           borderRadius={50}
           brightness={C.brightness}
           opacity={0.85}
           blur={15}
           displace={8}
-          backgroundOpacity={C.bgOpacity}
           saturation={1.2}
           distortionScale={-120}
           redOffset={3}
           greenOffset={8}
           blueOffset={15}
           mixBlendMode="screen"
+          tone={isLightBg ? 'light' : 'dark'}
           className="nav-glass-surface rounded-full flex items-center"
-          style={{ padding: '12px 24px' }}
+          height={52}
+          style={{ padding: '0 10px' }}
         >
-          <nav className="flex items-center space-x-6">
+          <nav className="flex items-center gap-1">
             {desktopNavItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => scrollToSection(item.id)}
-                className="group relative px-4 py-0 flex items-center justify-center"
+                className="group relative h-9 px-4 rounded-full flex items-center justify-center"
               >
-                {/*
-                  ⚠️  NO Tailwind colour class here — colour is set via
-                  inline style only. This lets GSAP's scrubbed animation
-                  (bgTimeline.to('.nav-menu-text', { color:'#1a1208' }))
-                  work without fighting CSS‑transition conflicts.
-                */}
                 <span
-                  className="nav-menu-text text-sm"
+                  className="nav-menu-text text-sm font-medium tracking-[0.01em]"
                   style={{
                     color: activeSection === item.id ? C.textActive : C.text,
                     transition: 'color 0.45s ease',
@@ -236,10 +203,10 @@ const Navigation = () => {
                   style={{
                     width: '100%',
                     padding: '18px 32px',
-                    background: isActive ? '#2563EB' : 'transparent',
+                    background: isActive ? 'var(--pf-bone, #EEE8DC)' : 'transparent',
                     border: 'none',
                     borderRadius: isActive ? '50px' : '0',
-                    color: isActive ? '#fff' : 'rgba(200,200,210,0.85)',
+                    color: isActive ? 'var(--pf-ink-text, #1a1208)' : 'rgba(200,200,210,0.85)',
                     fontFamily: "'Syne','Inter',sans-serif",
                     fontSize: '1.25rem',
                     fontWeight: 500,

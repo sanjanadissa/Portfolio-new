@@ -73,54 +73,31 @@ const TextReveal: React.FC<TextRevealProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    let ctx = gsap.context(() => {
+    const ctx = gsap.context(() => {
       // Scope the selector to this container so multiple instances don't clash
       const chars = gsap.utils.toArray<HTMLElement>('.tr-char', container);
       const total = chars.length;
       if (total === 0) return;
 
-      const mm = gsap.matchMedia();
-
-      // Desktop: Scrub animation
-      mm.add('(min-width: 769px)', () => {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: container,
-            start: triggerStart,
-            end: triggerEnd,
-            scrub: true,
-          },
-        });
-
-        chars.forEach((char, i) => {
-          const start = i / total;
-          const end = (i + 1) / total;
-
-          tl.fromTo(
-            char,
-            { opacity: 0 },
-            { opacity: 1, ease: 'none', duration: end - start },
-            start,
-          );
-        });
+      // Scroll-linked (scrub) reveal on every screen size
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: container,
+          start: triggerStart,
+          end: triggerEnd,
+          scrub: true,
+        },
       });
 
-      // Mobile: Lightweight once animation (no scrub)
-      mm.add('(max-width: 768px)', () => {
-        gsap.fromTo(
-          chars,
+      chars.forEach((char, i) => {
+        const start = i / total;
+        const end = (i + 1) / total;
+
+        tl.fromTo(
+          char,
           { opacity: 0 },
-          {
-            opacity: 1,
-            stagger: 0.02,
-            duration: 0.1,
-            ease: 'power1.out',
-            scrollTrigger: {
-              trigger: container,
-              start: 'top 85%',
-              once: true,
-            },
-          }
+          { opacity: 1, ease: 'none', duration: end - start },
+          start,
         );
       });
     }, container);

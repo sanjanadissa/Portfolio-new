@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import newFluidShaders from './newFluidShaders';
+import { isHeroOnScreen } from './heroVisibility';
 
 interface NewFluidBgConfig {
   simResolution?: number;
@@ -56,12 +57,21 @@ const NewFluidBg: React.FC<NewFluidBgProps> = ({ config = {}, style, className }
     }
 
     // ── Renderer ──────────────────────────────────────────────
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: false });
+    // If WebGL can't start, the hero simply shows without the ink effect.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: false });
+    } catch (err) {
+      console.warn('NewFluidBg: WebGL is unavailable, skipping the fluid background.', err);
+      return;
+    }
     renderer.setClearColor(0x000000, 0);
     // Cap DPR to 1 on mobile — massively reduces fill-rate
     const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio, 2);
     renderer.setPixelRatio(dpr);
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    // `false`: keep CSS (inset:0, 100% × 100%) in charge of the displayed size,
+    // so the canvas keeps covering the hero after a resize / rotation.
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
 
     let width = canvas.clientWidth * dpr;
     let height = canvas.clientHeight * dpr;
@@ -153,7 +163,7 @@ const NewFluidBg: React.FC<NewFluidBgProps> = ({ config = {}, style, className }
 
     // ── Resize ─────────────────────────────────────────────────
     const onResize = () => {
-      renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
       width = canvas.clientWidth * dpr;
       height = canvas.clientHeight * dpr;
     };
@@ -203,6 +213,12 @@ const NewFluidBg: React.FC<NewFluidBgProps> = ({ config = {}, style, className }
     };
 
     // ── Animation loop ─────────────────────────────────────────
+    // Ink and velocity both fade by 5% per frame, so ~240 frames after the
+    // last mouse movement nothing visible is left (the display shader draws
+    // fully transparent pixels). The simulation then sleeps until the mouse
+    // moves again — same look, but no GPU work while the visitor is reading.
+    const IDLE_AFTER_FRAMES = 240;
+    let idleFrames = IDLE_AFTER_FRAMES + 1; // nothing to draw until the first movement
     let animId: number;
     let lastTime = Date.now();
     // On mobile, throttle to ~30fps to save battery and reduce heat
@@ -213,6 +229,14 @@ const NewFluidBg: React.FC<NewFluidBgProps> = ({ config = {}, style, className }
       animId = requestAnimationFrame(tick);
 
       const now = Date.now();
+
+      // Covered by the About section → skip the simulation entirely.
+      if (!isHeroOnScreen()) {
+        lastTime = now;
+        mouse.moved = false;
+        return;
+      }
+
       if (isMobile && now - lastFrameTime < frameInterval) return;
       lastFrameTime = now;
 
@@ -222,7 +246,11 @@ const NewFluidBg: React.FC<NewFluidBgProps> = ({ config = {}, style, className }
       if (mouse.moved) {
         splat(mouse.x, mouse.y, mouse.velocityX, mouse.velocityY);
         mouse.moved = false;
+        idleFrames = 0;
+      } else if (idleFrames <= IDLE_AFTER_FRAMES) {
+        idleFrames++;
       }
+      if (idleFrames > IDLE_AFTER_FRAMES) return;
 
       simulate(dt);
       renderFluid();

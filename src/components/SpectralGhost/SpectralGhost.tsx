@@ -207,15 +207,24 @@ const SpectralGhost = () => {
     camera.position.z = 20;
 
     // ── Renderer ─────────────────────────────────────────────────────────────
-    const renderer = new THREE.WebGLRenderer({
-      antialias:           true,
-      powerPreference:     'high-performance',
-      alpha:               true,
-      premultipliedAlpha:  false,
-      stencil:             false,
-      depth:               true,
-      preserveDrawingBuffer: false,
-    });
+    // If WebGL can't start (old device, blocked GPU, too many contexts) keep
+    // the section — quote, colours and footer — and just skip the ghost,
+    // instead of letting the error take down the whole page.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias:           true,
+        powerPreference:     'high-performance',
+        alpha:               true,
+        premultipliedAlpha:  false,
+        stencil:             false,
+        depth:               true,
+        preserveDrawingBuffer: false,
+      });
+    } catch (err) {
+      console.warn('SpectralGhost: WebGL is unavailable, showing the section without the ghost.', err);
+      return;
+    }
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -455,6 +464,21 @@ const SpectralGhost = () => {
     );
     observer.observe(section);
 
+    // ── Shader warm-up ────────────────────────────────────────────────────────
+    // Render one frame (off-screen, while the preloader is still up) so every
+    // shader program — ghost lighting, bloom, analog pass — is compiled ahead
+    // of time instead of stalling the first scroll into this section.
+    const hasIdleCallback = 'requestIdleCallback' in window;
+    let warmUpDone = false;
+    const warmUp = () => {
+      if (warmUpDone) return;
+      warmUpDone = true;
+      composer.render();
+    };
+    const warmUpHandle = hasIdleCallback
+      ? window.requestIdleCallback(warmUp, { timeout: 1500 })
+      : window.setTimeout(warmUp, 300);
+
     // ── Animation loop ────────────────────────────────────────────────────────
     let time          = 0;
     let lastFrameTime = 0;
@@ -543,6 +567,12 @@ const SpectralGhost = () => {
       leftOuterMat.opacity  = newOpacity * 0.3;
       rightOuterMat.opacity = newOpacity * 0.3;
 
+      // While the cream→black overlay is still fully opaque it hides the
+      // canvas completely, so skip the post-processing render (the ghost keeps
+      // moving above, so nothing changes visually when the overlay fades).
+      const overlayOpacity = parseFloat(colorOverlayRef.current?.style.opacity ?? '');
+      if (overlayOpacity >= 0.999) return;
+
       composer.render();
     }
 
@@ -551,6 +581,9 @@ const SpectralGhost = () => {
     // ── Cleanup ───────────────────────────────────────────────────────────────
     return () => {
       cancelAnimationFrame(rafId);
+      warmUpDone = true;
+      if (hasIdleCallback) window.cancelIdleCallback(warmUpHandle);
+      else window.clearTimeout(warmUpHandle);
       observer.disconnect();
       section.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('resize', onResize);
@@ -580,9 +613,9 @@ const SpectralGhost = () => {
     const blackColor = 'rgb(0, 0, 0)';
 
     const testimonialEl = document.querySelector('#events') as HTMLElement | null;
-    const prevBodyBg    = document.body.style.backgroundColor;
 
-    gsap.set(document.body, { backgroundColor: creamColor });
+    // <body> and the nav are not animated here (see StickyCards): sections
+    // paint their own backgrounds and the nav picks its own glass tone.
     gsap.set(overlay,       { backgroundColor: creamColor, opacity: 1 });
     if (testimonialEl) gsap.set(testimonialEl, { backgroundColor: creamColor });
 
@@ -596,7 +629,6 @@ const SpectralGhost = () => {
     });
 
     bgTimeline
-      .to(document.body, { backgroundColor: blackColor, ease: 'none' }, 0)
       .to(overlay,       { backgroundColor: blackColor, ease: 'none' }, 0)
       .to(overlay,       { opacity: 0, ease: 'power1.in' }, 0.7);
 
@@ -604,15 +636,11 @@ const SpectralGhost = () => {
       bgTimeline.to(testimonialEl, { backgroundColor: blackColor, ease: 'none' }, 0);
     }
 
-    bgTimeline.to('.nav-glass-surface', { backgroundColor: 'rgba(255,255,255,0.08)', ease: 'none' }, 0);
-
     return () => {
       bgTimeline.scrollTrigger?.kill();
       bgTimeline.kill();
-      gsap.set(document.body, { backgroundColor: prevBodyBg || '' });
       gsap.set(overlay,       { clearProps: 'backgroundColor,opacity' });
       if (testimonialEl) gsap.set(testimonialEl, { clearProps: 'backgroundColor' });
-      gsap.set('.nav-glass-surface', { clearProps: 'backgroundColor' });
     };
   }, []);
 

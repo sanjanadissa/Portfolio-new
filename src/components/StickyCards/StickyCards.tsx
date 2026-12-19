@@ -170,10 +170,14 @@ const StickyCards = () => {
 
     const originalBg = 'rgb(0, 0, 0)';
     const targetBg = 'rgb(238, 232, 220)';
-    const skillBentoEl = document.querySelector('.skill-bento-section') as HTMLElement | null;
-    const previousBodyBg = document.body.style.backgroundColor;
+    // The Skills section above fades to cream together with this section.
+    const skillBentoEl = document.getElementById('skills');
 
-    gsap.set(document.body, { backgroundColor: originalBg });
+    // Note: <body> is deliberately NOT animated any more. Every section paints
+    // its own background (body is never visible inside the page), and tweening
+    // it forced a full-page repaint on every frame of the fade. It also left
+    // the body cream at the top of the page, which Safari shows when you
+    // over-scroll. The nav's colours are handled by the nav itself.
     gsap.set(section, { backgroundColor: originalBg });
     if (skillBentoEl) gsap.set(skillBentoEl, { backgroundColor: originalBg });
 
@@ -186,9 +190,7 @@ const StickyCards = () => {
       },
     });
 
-    bgTimeline
-      .to(document.body, { backgroundColor: targetBg, ease: 'none' }, 0)
-      .to(section, { backgroundColor: targetBg, ease: 'none' }, 0);
+    bgTimeline.to(section, { backgroundColor: targetBg, ease: 'none' }, 0);
 
     if (skillBentoEl) {
       bgTimeline.to(skillBentoEl, { backgroundColor: targetBg, ease: 'none' }, 0);
@@ -200,19 +202,12 @@ const StickyCards = () => {
       ease: 'none',
     }, 0);
 
-    bgTimeline.to('.nav-glass-surface', {
-      backgroundColor: 'rgba(20, 15, 5, 0.75)',
-      ease: 'none',
-    }, 0);
-
     return () => {
       trigger.kill();
       bgTimeline.scrollTrigger?.kill();
       bgTimeline.kill();
-      gsap.set(document.body, { backgroundColor: previousBodyBg || '' });
       gsap.set(section, { backgroundColor: originalBg });
       if (skillBentoEl) gsap.set(skillBentoEl, { clearProps: 'backgroundColor' });
-      gsap.set('.nav-glass-surface', { clearProps: 'backgroundColor' });
       // clear only the title color override when leaving section
       gsap.set('.sc-title', { clearProps: 'color' });
     };

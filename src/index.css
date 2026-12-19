@@ -24,12 +24,48 @@ html {
   /* scroll-behavior is handled by Lenis — do not set smooth here */
   overflow-y: scroll;          /* keep page scrollable */
   overflow-x: hidden;          /* prevent horizontal scroll */
+  /* Over-scroll / rubber-band areas (Safari, macOS, iOS) show this colour */
+  background-color: #000;
 }
 
 body {
   background-color: black;
   font-family: 'Inter', sans-serif;
 }
+
+/* ── Portfolio palette: "Ink & Bone" + one signal-orange accent ───────────────
+   Hero, About, Skills and footer sit on ink; Projects and Events use bone.
+   The accent is used sparingly (image spots, AI / ML series, active states,
+   chat button) and echoes the ghost's orange glow. Swap --pf-accent to
+   re-tint the whole site. */
+:root {
+  --pf-ink: #000000;            /* page black */
+  --pf-ink-raised: #0c0b0a;     /* raised dark surfaces (cards, ticker) */
+  --pf-bone: #eee8dc;           /* cream: text on dark, Projects / Events bg */
+  --pf-bone-dim: #a8a194;       /* secondary text on dark */
+  --pf-bone-mute: #77716a;      /* tertiary text / labels on dark */
+  --pf-line: rgba(238, 232, 220, 0.12);
+  --pf-ink-text: #1a1208;       /* warm near-black text on bone */
+  --pf-accent: #ff5b1f;         /* signal orange */
+  --pf-accent-ink: #140a04;     /* text / icons on the accent */
+
+  color-scheme: light dark;
+}
+
+/* Show hover wording on mouse devices and tap wording on touch devices */
+.on-touch {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .on-pointer {
+    display: none;
+  }
+  .on-touch {
+    display: inline;
+  }
+}
+
 @layer base {
   :root {
     --background: 220 13% 9%;

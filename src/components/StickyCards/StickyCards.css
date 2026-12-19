@@ -38,6 +38,9 @@
 
 .sc-title {
    font-family: 'Clash Grotesk','Arial Black', sans-serif;
+  /* Explicit: Tailwind's reset makes headings weight 400, which would pick
+     the lighter Clash Grotesk file now that 500/600 are loaded too. */
+  font-weight: 700;
   font-size: clamp(2.8rem, 6vw, 5.5rem);
   line-height: 1;
   text-transform: uppercase;
@@ -61,11 +64,11 @@
 
 .sc-card {
   position: absolute;
-  top: 53%;
+  top: 55%;
   left: 50%;
-  width: 67%;
-  height: 67%;
-  max-width: 1200px;
+  width: 60%;
+  height: 72%;
+  max-width: 1080px;
   border-radius: 1.5rem;
   overflow: hidden;
   background-color: var(--card-bg, #1a1d29);
@@ -155,7 +158,7 @@
 
 .sc-desc {
   font-family: 'Satoshi', sans-serif;
-  font-size: 1m;
+  font-size: 1rem;
   line-height: 1.65;
   color: rgba(255, 255, 255, 0.65);
   margin: 0;
@@ -289,6 +292,28 @@
   transform: translateX(4px);
 }
 
+/* Two-column card (desktop): a little more room for the text, and the
+   screenshot shown at its natural landscape shape (all project images are
+   ~1.5–1.9 : 1) instead of being cropped by a tall box. */
+@media (min-width: 1201px) {
+  .sc-card-content {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr);
+    /* text and screenshot sit in the middle of the taller card */
+    align-items: center;
+  }
+  .sc-image-section {
+    justify-content: center;
+    min-height: 0;
+  }
+  .sc-image-wrapper {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    max-height: 100%;
+    min-height: 0;
+  }
+}
+
 @media (max-width: 1200px) {
   .sc-card-content {
     grid-template-columns: 1fr;
@@ -300,14 +325,15 @@
   }
 
   .sc-card {
+    width: 62%;
     height: 85%;
   }
 }
 
 @media (max-width: 900px) {
   .sc-card {
-    width: calc(100% - 2rem);
-    height: 70%;
+    width: calc(100% - 3.5rem);
+    height: 72%;
     top: 58%;
   }
 
@@ -352,9 +378,9 @@
 
 @media (max-width: 680px) {
   .sc-card {
-    width: calc(100% - 1rem);
-    height: 60%;
-    top: 54%;   /* lowered from 45% to prevent overlapping header text */
+    width: calc(100% - 2rem);
+    height: 64%;
+    top: 55%;   /* lowered from 45% to prevent overlapping header text */
   }
 
   .sc-card-inner {
@@ -425,9 +451,9 @@
 
 @media (max-width: 480px) {
   .sc-card {
-    width: calc(100% - 1rem);
-    height: 55%;
-    top: 52%;   /* lowered from 42% to prevent overlapping header text */
+    width: calc(100% - 1.5rem);
+    height: 60%;
+    top: 54%;   /* lowered from 42% to prevent overlapping header text */
   }
 
   .sc-card-inner {
@@ -543,5 +569,122 @@
   }
   .is-apple .sc-image-wrapper {
     min-height: 200px !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SHORT SCREENS — keep every card's content (including "View Details")
+   inside the card. These only apply where the layout above overflowed
+   (e.g. 1366×768, 1280×720/800, 1536×864 laptops, iPad landscape, short
+   phones); taller screens keep the original layout untouched.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Laptops / desktops (two-column card) */
+@media (min-width: 1201px) and (max-height: 880px) {
+  .sc-card {
+    top: 57%;
+    width: 60%;
+    height: 68%;
+  }
+  .sc-card-inner {
+    padding: 1.6rem 2.25rem;
+    gap: 0.9rem;
+  }
+  .sc-card-content {
+    gap: 2rem;
+  }
+  .sc-text-section {
+    gap: 0.8rem;
+  }
+  .sc-num {
+    font-size: clamp(2.2rem, 3.6vw, 3.6rem);
+  }
+  .sc-proj-title {
+    font-size: clamp(1.9rem, 2.7vw, 2.8rem);
+  }
+  .sc-desc {
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .sc-tech-list {
+    gap: 0.4rem;
+  }
+  .sc-tech-pill {
+    font-size: 0.62rem;
+    padding: 0.28rem 0.7rem;
+  }
+  .sc-details {
+    padding: 0.7rem 1.4rem;
+    font-size: 0.78rem;
+  }
+  .sc-image-wrapper {
+    min-height: 200px;
+  }
+}
+
+/* Tablets in landscape / small laptops (single-column card) */
+@media (min-width: 901px) and (max-width: 1200px) and (max-height: 900px) {
+  .sc-card {
+    top: 57%;
+    width: 62%;
+    height: 78%;
+  }
+  .sc-card-inner {
+    padding: 1.75rem 2rem;
+    gap: 1rem;
+  }
+  .sc-card-content {
+    gap: 1.25rem;
+  }
+  .sc-text-section {
+    gap: 0.8rem;
+  }
+  .sc-proj-title {
+    font-size: clamp(1.9rem, 3vw, 2.6rem);
+  }
+  .sc-desc {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .sc-image-section {
+    height: clamp(150px, 26vh, 300px);
+  }
+  .sc-image-wrapper {
+    min-height: 0;
+  }
+}
+
+/* Short phones (e.g. iPhone SE, small Android): a smaller screenshot so the
+   text, tech pills and button all fit. Also overrides the Apple-only sizes. */
+@media (max-width: 480px) and (max-height: 780px) {
+  .sc-card {
+    top: 56%;
+    height: 64%;
+  }
+  .sc-card-inner {
+    padding: 1.1rem 1.2rem;
+    gap: 0.75rem;
+  }
+  .sc-text-section {
+    gap: 0.65rem;
+  }
+  .sc-desc {
+    line-height: 1.35;
+  }
+  .sc-image-section,
+  .is-apple .sc-image-section {
+    height: 110px !important;
+  }
+  .sc-image-wrapper,
+  .is-apple .sc-image-wrapper {
+    min-height: 110px !important;
+  }
+}
+
+/* Mid-height phones (e.g. 390×844, 360×800): a slightly taller card is enough. */
+@media (max-width: 480px) and (min-height: 781px) and (max-height: 860px) {
+  .sc-card {
+    top: 56%;
+    height: 66%;
   }
 }

@@ -1,142 +1,220 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './About.css';
 import InfiniteMarquee from '../InfiniteMarquee/InfiniteMarquee';
+import ImageSpot, { type ImageSpotProps } from './ImageSpot';
+import imgUok from '../../assets/about/uok-computer-science.webp';
+import imgCs from '../../assets/about/computer-science-chip.webp';
+import imgAi from '../../assets/about/artificial-intelligence.webp';
+import imgAward from '../../assets/about/launch26-award.webp';
+import imgTeam from '../../assets/about/launch26-team-coding.webp';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// ── Education data ─────────────────────────────────────────
-const education = [
+// ── Story ────────────────────────────────────────────────────────────────────
+// Each part is a run of words. `key` parts are set brighter; a part with a
+// `spot` ends with an image square that opens into a photo card.
+// (To add a photo for D.S. Senanayake College later, give that part a `spot`.)
+interface Part {
+  text: string;
+  key?: boolean;
+  spot?: ImageSpotProps;
+}
+
+const STORY: Part[] = [
+  { text: "I'm" },
+  { text: 'Sanjana Dissanayake.', key: true },
+  { text: 'I started my journey at' },
+  { text: 'D.S. Senanayake College,', key: true },
+  { text: 'where curiosity grew into a passion for technology. That journey brought me to the' },
   {
-    year: '2012 – 2022',
-    school: 'D.S. Senanayake College',
-    degree: 'Advanced Level · Physical Science stream',
-    badge: 'Former Student',
+    text: 'University of Kelaniya,',
+    key: true,
+    spot: {
+      src: imgUok,
+      alt: 'Department of Computer Science graphic, University of Kelaniya',
+      label: 'University of Kelaniya',
+    },
   },
+  { text: 'where I study' },
   {
-    year: '2023 – Present',
-    school: 'University of Kelaniya',
-    degree: 'BSc (Hons) in Computer Science — Specialisation: Artificial Intelligence',
-    badge: 'Undergraduate',
+    text: 'Computer Science,',
+    key: true,
+    spot: {
+      src: imgCs,
+      alt: 'Glowing computer chip labelled Computer Science',
+      label: 'Computer Science',
+    },
+  },
+  { text: 'specialising in' },
+  {
+    text: 'Artificial Intelligence.',
+    key: true,
+    spot: {
+      src: imgAi,
+      alt: 'Humanoid AI robot surrounded by points of light',
+      label: 'Artificial Intelligence',
+    },
+  },
+  { text: 'I turn ideas into' },
+  {
+    text: 'real projects',
+    key: true,
+    spot: {
+      src: imgAward,
+      alt: "Our team holding the 1st Runners-Up award at the LAUNCH'26 grand finale",
+      label: "LAUNCH'26 1st Runners-Up",
+    },
+  },
+  { text: 'through code, working across AI and' },
+  {
+    text: 'full-stack development.',
+    key: true,
+    spot: {
+      src: imgTeam,
+      alt: "Our team building at laptops during the LAUNCH'26 grand finale",
+      label: "Building at LAUNCH'26",
+    },
   },
 ];
 
-// ── Component ──────────────────────────────────────────────
+const Word = ({ word, isKey }: { word: string; isKey?: boolean }) => (
+  <span className={`about-word${isKey ? ' is-key' : ''}`}>{word}</span>
+);
+
+const renderStory = () =>
+  STORY.map((part, pi) => {
+    const words = part.text.split(' ');
+    const last = words.length - 1;
+    return (
+      <Fragment key={pi}>
+        {pi > 0 && ' '}
+        {words.map((w, wi) => {
+          const sep = wi > 0 ? ' ' : '';
+          // Keep the last word and its image square together on one line.
+          if (part.spot && wi === last) {
+            return (
+              <Fragment key={wi}>
+                {sep}
+                <span className="about-nowrap">
+                  <Word word={w} isKey={part.key} />
+                  <ImageSpot {...part.spot} />
+                </span>
+              </Fragment>
+            );
+          }
+          return (
+            <Fragment key={wi}>
+              {sep}
+              <Word word={w} isKey={part.key} />
+            </Fragment>
+          );
+        })}
+      </Fragment>
+    );
+  });
+
+// ── Component ────────────────────────────────────────────────────────────────
 export default function About() {
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 80%',
-          once: true,
-        },
-        defaults: { ease: 'power3.out' },
-      });
-
-      tl.fromTo('.about-heading',   { opacity: 0, y: 40, skewY: 1.5 }, { opacity: 1, y: 0, skewY: 0, duration: 0.9 })
-        .fromTo('.about-eyebrow',   { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.15 }, '-=0.4')
-        .fromTo('.about-bio-para',  { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.18 }, '-=0.35');
-
-      gsap.fromTo(
-        '.about-edu__item',
-        { opacity: 0, y: 40 },
+      const mm = gsap.matchMedia();
+      mm.add(
         {
-          opacity: 1, y: 0,
-          duration: 0.8, stagger: 0.25, ease: 'power3.out',
-          scrollTrigger: { trigger: '.about-right', start: 'top 80%', once: true },
-        }
+          desktop: '(min-width: 769px)',
+          reduce: '(prefers-reduced-motion: reduce)',
+        },
+        (c) => {
+          const { desktop, reduce } = c.conditions as { desktop: boolean; reduce: boolean };
+          if (reduce) return;
+
+          gsap.from('.about-eyebrow', {
+            opacity: 0,
+            y: 12,
+            duration: 0.7,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: '.about-eyebrow', start: 'top 92%', once: true },
+          });
+
+          gsap.from('.about-heading__line', {
+            yPercent: 105,
+            duration: 1.1,
+            ease: 'expo.out',
+            scrollTrigger: { trigger: '.about-heading', start: 'top 90%', once: true },
+          });
+
+          // The story lights up word by word as it scrolls into view.
+          const words = gsap.utils.toArray<HTMLElement>('.about-word');
+          if (desktop) {
+            gsap.fromTo(
+              words,
+              { opacity: 0.14 },
+              {
+                opacity: 1,
+                ease: 'none',
+                stagger: 0.05,
+                scrollTrigger: {
+                  trigger: '.about-story',
+                  start: 'top 82%',
+                  end: 'bottom 62%',
+                  scrub: 0.5,
+                },
+              },
+            );
+          } else {
+            gsap.fromTo(
+              words,
+              { opacity: 0.14 },
+              {
+                opacity: 1,
+                duration: 0.5,
+                ease: 'power1.out',
+                stagger: 0.025,
+                scrollTrigger: { trigger: '.about-story', start: 'top 85%', once: true },
+              },
+            );
+          }
+
+          gsap.from('.about-hint', {
+            opacity: 0,
+            y: 8,
+            duration: 0.8,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: '.about-hint', start: 'top 96%', once: true },
+          });
+        },
       );
-    }, sectionRef);
+    }, section);
 
     return () => ctx.revert();
   }, []);
 
   return (
     <section id="about" className="about-section" ref={sectionRef}>
-      {/* Ambient glow blobs */}
-      <div className="about-glow about-glow--purple" />
-      <div className="about-glow about-glow--cyan" />
-
-      {/* ── Inner container ─────────────────────────────────── */}
       <div className="about-inner">
+        <p className="about-eyebrow">
+          <span className="about-eyebrow__mark" aria-hidden="true" />
+          Who am I?
+        </p>
 
-        {/* ── ROW 1 — Full-width heading ───────────────────── */}
-        <div className="about-heading-row">
-          <h2 className="about-heading">
-            <span className="about-heading__name">About</span> Me
-          </h2> 
-        </div>
+        <h2 className="about-heading">
+          <span className="about-heading__mask">
+            <span className="about-heading__line">About Me</span>
+          </span>
+        </h2>
 
-        {/* ── ROW 2 — Two-column content ───────────────────── */}
-        <div className="about-columns">
+        <p className="about-story">{renderStory()}</p>
 
-          {/* LEFT — 2/3 width: eyebrow + bio */}
-          <div className="about-left">
-            <p className="about-eyebrow">
-              <span className="about-eyebrow__line" />
-              Who am I?
-            </p>
-
-            <div className="about-bio about-bio--desktop">
-              <p className="about-bio-para">
-                Hi, I'm Sanjana Dissanayaka — a Computer Science undergraduate at the
-                University of Kelaniya, currently specialising in Artificial Intelligence.
-                I'm passionate about building intelligent systems using machine learning
-                and deep learning, while also enjoying full-stack development. I like
-                working across the whole software stack — from crafting clean and
-                interactive frontends to building reliable backend systems.
-              </p>
-              <p className="about-bio-para">
-                I frequently work with technologies like React, .NET, and Spring Boot,
-                focusing on writing clean, maintainable code and building practical
-                applications. Whether I'm experimenting with an AI model, developing a
-                web application, or designing a REST API, I enjoy turning ideas into real
-                projects and continuously learning new technologies along the way.
-              </p>
-            </div>
-
-            <div className="about-bio about-bio--mobile">
-              <p className="about-bio-para">
-                Hi, I’m Sanjana Dissanayaka — a Computer Science undergraduate specializing in Artificial Intelligence who enjoys building intelligent and practical software solutions. From developing AI-powered applications to creating modern full-stack web experiences with React, .NET, and Spring Boot, I love turning ideas into real projects while continuously exploring new technologies and improving my skills.
-              </p>
-            </div>
-          </div>
-
-          {/* Vertical divider line */}
-          <div className="about-divider" aria-hidden="true" />
-
-          {/* RIGHT — 1/3 width: Education eyebrow + timeline */}
-          <div className="about-right">
-            <p className="about-eyebrow">
-              <span className="about-eyebrow__line" />
-              Education
-            </p>
-
-            <div className="about-edu__timeline">
-              {education.map((e, i) => (
-                <div key={i} className="about-edu__item">
-                  <div className="about-edu__year">{e.year}</div>
-                  <div className="about-edu__line">
-                    <div className="about-edu__dot" />
-                  </div>
-                  <div className="about-edu__content">
-                    <div className="about-edu__school">{e.school}</div>
-                    <div className="about-edu__degree">{e.degree}</div>
-                    <span className="about-edu__badge">{e.badge}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
+       
       </div>
 
-      {/* ── InfiniteMarquee live inside About section ─────── */}
+      {/* ── Ticker ── */}
       <InfiniteMarquee />
     </section>
   );

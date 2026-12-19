@@ -16,7 +16,7 @@ function formatMessage(text: string): JSX.Element {
     const formattedParts = parts.map((part, j) => {
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
-          <strong key={j} style={{ color: "#11001fb0", fontWeight: 600 }}>
+          <strong key={j} style={{ color: "#1a1208", fontWeight: 600 }}>
             {part.slice(2, -2)}
           </strong>
         );
@@ -28,7 +28,7 @@ function formatMessage(text: string): JSX.Element {
     if (listMatch) {
       elements.push(
         <div key={i} style={{ display: "flex", gap: "6px", marginTop: i > 0 ? "6px" : 0 }}>
-          <span style={{ color: "#11001fb0", fontWeight: 600, flexShrink: 0 }}>{listMatch[1]}.</span>
+          <span style={{ color: "#1a1208", fontWeight: 600, flexShrink: 0 }}>{listMatch[1]}.</span>
           <span>{formattedParts.slice(1)}</span>
         </div>
       );
@@ -142,11 +142,11 @@ export default function ChatAssistant(): JSX.Element | null {
       {/* Floating toggle button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-6 right-6 z-[9999] w-14 h-14 bg-[#5B00BD] rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 cursor-pointer"
+        className="fixed bottom-6 right-6 z-[9999] w-14 h-14 bg-[color:var(--pf-accent)] text-[color:var(--pf-accent-ink)] rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 cursor-pointer"
         aria-label={open ? "Close chat" : "Open chat"}
       >
         {open ? (
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3E5FC" strokeWidth="2.5" strokeLinecap="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
@@ -174,8 +174,8 @@ export default function ChatAssistant(): JSX.Element | null {
           borderRadius: "16px",
           border: "2px solid transparent",
           background:
-            "linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(135deg, #B8E7FF, #D2CCFF) border-box",
-          boxShadow: "0 0 15px rgba(184, 231, 255, 0.5)",
+            "linear-gradient(#FBF8F2, #FBF8F2) padding-box, linear-gradient(135deg, #E4DCCD, color-mix(in srgb, var(--pf-accent) 45%, #ffffff)) border-box",
+          boxShadow: "0 24px 60px -20px rgba(20, 10, 4, 0.45)",
           backdropFilter: "blur(20px)",
         }}
       >
@@ -184,10 +184,10 @@ export default function ChatAssistant(): JSX.Element | null {
           className="flex items-center gap-3 px-5 py-4 shrink-0"
           style={{
             borderBottom: "1px solid",
-            borderImage: "linear-gradient(to right, #B8E7FF, #D2CCFF) 1",
+            borderImage: "linear-gradient(to right, #E4DCCD, color-mix(in srgb, var(--pf-accent) 45%, #ffffff)) 1",
           }}
         >
-          <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#5B00BD]">
+          <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[color:var(--pf-accent)] text-[color:var(--pf-accent-ink)]">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" className="bi bi-robot" viewBox="0 0 16 16">
   <path d="M6 12.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5M3 8.062C3 6.76 4.235 5.765 5.53 5.886a26.6 26.6 0 0 0 4.94 0C11.765 5.765 13 6.76 13 8.062v1.157a.93.93 0 0 1-.765.935c-.845.147-2.34.346-4.235.346s-3.39-.2-4.235-.346A.93.93 0 0 1 3 9.219zm4.542-.827a.25.25 0 0 0-.217.068l-.92.9a25 25 0 0 1-1.871-.183.25.25 0 0 0-.068.495c.55.076 1.232.149 2.02.193a.25.25 0 0 0 .189-.071l.754-.736.847 1.71a.25.25 0 0 0 .404.062l.932-.97a25 25 0 0 0 1.922-.188.25.25 0 0 0-.068-.495c-.538.074-1.207.145-1.98.189a.25.25 0 0 0-.166.076l-.754.785-.842-1.7a.25.25 0 0 0-.182-.135"/>
   <path d="M8.5 1.866a1 1 0 1 0-1 0V3h-2A4.5 4.5 0 0 0 1 7.5V8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1v-.5A4.5 4.5 0 0 0 10.5 3h-2zM14 7.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5A3.5 3.5 0 0 1 5.5 4h5A3.5 3.5 0 0 1 14 7.5"/>
@@ -209,7 +209,7 @@ export default function ChatAssistant(): JSX.Element | null {
             <div className="flex flex-col items-center justify-center h-full text-center px-4">
               <div
                 className="w-14 h-14 rounded-full flex items-center justify-center mb-4"
-                style={{ background: "linear-gradient(135deg, #B8E7FF, #D2CCFF)" }}
+                style={{ background: "linear-gradient(135deg, #EEE8DC, color-mix(in srgb, var(--pf-accent) 25%, #ffffff))" }}
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -229,12 +229,12 @@ export default function ChatAssistant(): JSX.Element | null {
                 style={
                   m.role === "user"
                     ? {
-                        background: "#ebedffff",
+                        background: "color-mix(in srgb, var(--pf-accent) 14%, #ffffff)",
                         color: "#000000c0",
                         borderRadius: "14px 14px 4px 14px",
                       }
                     : {
-                        background: "#F3F3F6",
+                        background: "#F1EDE5",
                         color: "#000000c0",
                         borderRadius: "14px 14px 14px 4px",
                       }
@@ -244,9 +244,9 @@ export default function ChatAssistant(): JSX.Element | null {
                   m.role === "assistant" ? formatMessage(m.content) : m.content
                 ) : (
                   <span className="inline-flex gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style={{ animationDelay: "0ms" }} />
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style={{ animationDelay: "150ms" }} />
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style={{ animationDelay: "300ms" }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--pf-accent)] animate-bounce" style={{ animationDelay: "0ms" }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--pf-accent)] animate-bounce" style={{ animationDelay: "150ms" }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--pf-accent)] animate-bounce" style={{ animationDelay: "300ms" }} />
                   </span>
                 )}
               </div>
@@ -264,7 +264,7 @@ export default function ChatAssistant(): JSX.Element | null {
             style={{
               borderRadius: "12px",
               background: isFocused
-                ? "linear-gradient(#f9f9fb, #f9f9fb) padding-box, linear-gradient(to right, #B8E7FF, #D2CCFF) border-box"
+                ? "linear-gradient(#FFFDF9, #FFFDF9) padding-box, linear-gradient(to right, #E4DCCD, color-mix(in srgb, var(--pf-accent) 45%, #ffffff)) border-box"
                 : "rgba(255, 255, 255, 0.05)",
               border: isFocused ? "1px solid transparent" : "1px solid rgba(50, 50, 50, 0.2)",
               transition: "all 0.3s ease",
@@ -285,7 +285,7 @@ export default function ChatAssistant(): JSX.Element | null {
               disabled={loading || !hasMessage}
               className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ease-in-out cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed hover:scale-110"
               style={{
-                background: hasMessage ? "#5B00BD" : "rgba(50, 50, 50, 0.2)",
+                background: hasMessage ? "var(--pf-accent)" : "rgba(50, 50, 50, 0.2)",
               }}
             >
               <svg
@@ -293,7 +293,7 @@ export default function ChatAssistant(): JSX.Element | null {
                 height="15"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke={hasMessage ? "#ffffff" : "#000000"}
+                stroke={hasMessage ? "#140A04" : "#000000"}
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"

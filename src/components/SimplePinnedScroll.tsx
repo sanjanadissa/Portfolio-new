@@ -2,19 +2,18 @@ import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import HelmetReveal from './Astro/Astro.tsx';
-import Preloader from './Preloader';
 import GlassSurface from './GlassSurface';
+import { useSurfaceTone } from './useSurfaceTone';
 
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface Props {
-  onPreloaderDone: () => void;
-  preloaderDone: boolean;
-}
-
-const SimplePinnedScroll = ({ onPreloaderDone, preloaderDone }: Props) => {
+// The preloader is rendered once, by App. (It used to be mounted here as
+// well, so two identical preloaders ran on top of each other.)
+const SimplePinnedScroll = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  // Same tone as the nav, so both glass controls always match the background.
+  const tone = useSurfaceTone();
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -38,7 +37,6 @@ const SimplePinnedScroll = ({ onPreloaderDone, preloaderDone }: Props) => {
   return (
     // This wrapper must be position:relative so it stacks correctly in the flow
     <div ref={wrapperRef} style={{ position: 'relative', zIndex: 0 }}>
-      {!preloaderDone && <Preloader onComplete={onPreloaderDone} />}
       <HelmetReveal />
 
       {/* Download CV button — top-right corner, hidden on lg and below (lives in hamburger menu there) */}
@@ -47,24 +45,24 @@ const SimplePinnedScroll = ({ onPreloaderDone, preloaderDone }: Props) => {
         <div style={{ position: 'relative' }}>
           <GlassSurface
             width="auto"
-            height="auto"
+            height={52}
             borderRadius={50}
             brightness={45}
             opacity={0.85}
             blur={15}
             displace={8}
-            backgroundOpacity={0.1}
             saturation={1.2}
             distortionScale={-120}
             redOffset={3}
             greenOffset={8}
             blueOffset={15}
             mixBlendMode="screen"
+            tone={tone}
             className="rounded-full"
-            style={{ padding: '12px 24px' }}
+            style={{ padding: '0 14px' }}
           >
             {/* Visual content only — pointer-events:none so overlay link catches clicks */}
-            <span className="nav-menu-text text-sm text-gray-300 whitespace-nowrap flex items-center gap-2" style={{ pointerEvents: 'none' }}>
+            <span className="nav-menu-text text-sm font-medium tracking-[0.01em] text-gray-200 whitespace-nowrap flex items-center gap-2 px-2" style={{ pointerEvents: 'none' }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />

@@ -1,11 +1,11 @@
 import CaseStudyCard from "./components/CaseStudyCard.jsx";
 import SimplePinnedScroll from './components/SimplePinnedScroll';
-import SkillBento from './components/SkillBento/SkillBento.js';
+import PeriodicSkills from './components/Skills/PeriodicSkills';
 import StickyCards from './components/StickyCards/StickyCards';
 import TestimonialCards from './components/TestimonialCards/TestimonialCards';
 import SpectralGhost from './components/SpectralGhost/SpectralGhost';
 import About from './components/About/About';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Preloader from './components/Preloader.jsx';
 import ChatAssistant from "./components/ChatAssistant/ChatAssistant.js";
 import Lenis from 'lenis';
@@ -16,6 +16,20 @@ gsap.registerPlugin(ScrollTrigger);
 
 function App() {
   const [preloaderDone, setPreloaderDone] = useState(false);
+  // Stable callback so the preloader's timeline is never restarted by a re-render.
+  const handlePreloaderDone = useCallback(() => setPreloaderDone(true), []);
+
+  // Web fonts change text heights (About story, headings); re-measure all
+  // ScrollTrigger start/end positions once they have finished loading.
+  useEffect(() => {
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) ScrollTrigger.refresh();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // ── Apple Device Detection ──────────────────────────────────────────────────
   useEffect(() => {
@@ -64,7 +78,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-projects-bg">
-      {!preloaderDone && <Preloader onComplete={() => setPreloaderDone(true)} />}
+      {!preloaderDone && <Preloader onComplete={handlePreloaderDone} />}
 
       {/* Navigation overlay is always mounted; its own CSS handles visibility.
           This avoids any extra delay after the preloader finishes. */}
@@ -72,10 +86,7 @@ function App() {
 
       {/* ── HOME section – pinned panel (pinSpacing:false) ── */}
       <section id="home">
-        <SimplePinnedScroll
-          preloaderDone={preloaderDone}
-          onPreloaderDone={() => setPreloaderDone(true)}
-        />
+        <SimplePinnedScroll />
       </section>
 
       {/* ── SCROLL-OVER WRAPPER ── */}
@@ -88,16 +99,11 @@ function App() {
         }}
       >
 
-        {/* ── ABOUT section ─────────────────────────── */}
+        {/* ── ABOUT section – image-reveal story + ticker ── */}
         <About />
 
-        {/* ── INFINITE MARQUEE – before skills ─────── */}
-       
-
-        {/* ── SKILLS section – MagicBento ─────────── */}
-        <section id="skills">
-          <SkillBento />
-        </section>
+        {/* ── SKILLS section – periodic table (renders id="skills") ── */}
+        <PeriodicSkills />
 
         {/* ── PROJECTS section – Stacking Cards ───── */}
         {/* StickyCards renders its own id="projects" outer wrapper */}

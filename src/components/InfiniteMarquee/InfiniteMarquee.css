@@ -55,10 +55,10 @@
 }
 
 .marquee-ticker--dark {
-  background-color: #0d0018;
+  background-color: var(--pf-ink-raised, #0c0b0a);
   transform: rotateZ(1.8deg) scaleX(1.06);
-  border: 1px solid #2a1845;
-  box-shadow: 0 6px 40px rgba(132, 0, 255, 0.15);
+  border: 1px solid rgba(238, 232, 220, 0.1);
+  box-shadow: 0 6px 40px color-mix(in srgb, var(--pf-accent) 8%, transparent);
 }
 
 /* ── Scrolling wrap ────────────────────────────── */
@@ -88,7 +88,7 @@
 
 /* ── Dark row text ─────────────────────────────── */
 .marquee-ticker--dark .marquee-text {
-  color: #ffffff;
+  color: var(--pf-bone, #eee8dc);
 }
 
 /* ── Individual items ──────────────────────────── */
@@ -115,7 +115,7 @@
 .marquee-ticker--dark .marquee-accent {
   font-family: 'Caveat', 'Georgia', cursive;
   font-weight: 600;
-  color: #b060ff;
+  color: var(--pf-accent, #ff5b1f);
   font-size: 1.05em;
   margin-left: 3px;
 }
