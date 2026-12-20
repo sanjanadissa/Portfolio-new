@@ -179,7 +179,7 @@ interface FireflyData {
   pulseSpeed:       number;
   glowMaterial:     THREE.MeshBasicMaterial;
   fireflyMaterial:  THREE.MeshBasicMaterial;
-  light:            THREE.PointLight;
+  light?:           THREE.PointLight;   // desktop only
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -280,7 +280,8 @@ const SpectralGhost = () => {
         varying vec3 vWorldPosition;
         void main() {
           float dist = distance(vWorldPosition.xy, ghostPosition.xy);
-          float dynamicRadius = revealRadius + sin(time * 2.0) * 5.0;
+          // Pulse by ~11% of the radius (= ±5 at the desktop radius of 44).
+          float dynamicRadius = revealRadius * (1.0 + sin(time * 2.0) * 0.1136);
           float reveal = smoothstep(dynamicRadius * 0.2, dynamicRadius, dist);
           reveal = pow(reveal, fadeStrength);
           float opacity = mix(revealOpacity, baseOpacity, reveal);
@@ -297,6 +298,30 @@ const SpectralGhost = () => {
     atmosphere.position.z = -50;
     atmosphere.renderOrder = -100;
     scene.add(atmosphere);
+
+    // ── Fit the spotlight and ghost range to the screen shape ───────────────
+    // The lit circle around the ghost was sized for wide screens. On a narrow
+    // (portrait) screen it was wider than the whole view, so the quote never
+    // fell into darkness. Cap it to the visible width so phones get the same
+    // dark-edges spotlight, and keep the ghost from following a touch off-screen.
+    // Wide screens keep the original values (radius 44, range 11).
+    let followRangeX = 11;
+    // How far sideways fireflies may drift before turning back (desktop: 30).
+    let fireflyBoundX = 30;
+    const fitToView = () => {
+      const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+      const planeHalfW =
+        Math.tan(halfFov) * (camera.position.z - atmosphere.position.z) * camera.aspect;
+      atmosphereMaterial.uniforms.revealRadius.value = Math.min(
+        params.revealRadius,
+        planeHalfW * 0.85,
+      );
+      const ghostHalfW = Math.tan(halfFov) * camera.position.z * camera.aspect;
+      followRangeX = Math.min(11, ghostHalfW * 0.8);
+      // Phones: keep fireflies within the narrow view instead of off-screen.
+      fireflyBoundX = isMobile ? ghostHalfW * 1.2 : 30;
+    };
+    fitToView();
 
     scene.add(new THREE.AmbientLight(0x0a0a2e, 0.08));
 
@@ -379,43 +404,51 @@ const SpectralGhost = () => {
     rightOuter.position.set(0.7, 0.6, 1.95);
     ghostGroup.add(rightOuter);
 
-    // ── Fireflies (desktop only) ─────────────────────────────────────────────
+    // ── Fireflies ────────────────────────────────────────────────────────────
+    // Desktop: 20, each carrying a tiny point light.
+    // Phones: 14 WITHOUT point lights. Every point light adds lighting maths to
+    // every pixel of the ghost each frame, which is what would make a phone
+    // lag. The sparkle you see comes from the dot, its glow and the bloom, so
+    // they look the same — the dots and glows themselves cost next to nothing.
     const fireflyGroup = new THREE.Group();
-    if (!isMobile) scene.add(fireflyGroup);
+    scene.add(fireflyGroup);
 
     const fireflies: THREE.Mesh[] = [];
-    if (!isMobile) {
-      for (let i = 0; i < 20; i++) {
-        const fMat     = new THREE.MeshBasicMaterial({ color: 0xffff44, transparent: true, opacity: 0.9 });
-        const firefly  = new THREE.Mesh(new THREE.SphereGeometry(0.02, 2, 2), fMat);
-        firefly.position.set(
-          (Math.random() - 0.5) * 40,
-          (Math.random() - 0.5) * 30,
-          (Math.random() - 0.5) * 20,
-        );
+    const fireflyCount = isMobile ? 14 : 20;
+    for (let i = 0; i < fireflyCount; i++) {
+      const fMat     = new THREE.MeshBasicMaterial({ color: 0xffff44, transparent: true, opacity: 0.9 });
+      const firefly  = new THREE.Mesh(new THREE.SphereGeometry(0.02, 2, 2), fMat);
+      firefly.position.set(
+        // Desktop: ±20 (as before). Phones: spread across the narrow view.
+        (Math.random() - 0.5) * 2 * Math.min(20, fireflyBoundX * 0.9),
+        (Math.random() - 0.5) * 30,
+        (Math.random() - 0.5) * 20,
+      );
 
-        const glowMat = new THREE.MeshBasicMaterial({ color: 0xffff88, transparent: true, opacity: 0.4, side: THREE.BackSide });
-        firefly.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), glowMat));
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffff88, transparent: true, opacity: 0.4, side: THREE.BackSide });
+      firefly.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), glowMat));
 
-        const fLight = new THREE.PointLight(0xffff44, 0.8, 3, 2);
+      let fLight: THREE.PointLight | undefined;
+      if (!isMobile) {
+        fLight = new THREE.PointLight(0xffff44, 0.8, 3, 2);
         firefly.add(fLight);
-
-        (firefly.userData as FireflyData) = {
-          velocity: new THREE.Vector3(
-            (Math.random() - 0.5) * params.fireflySpeed,
-            (Math.random() - 0.5) * params.fireflySpeed,
-            (Math.random() - 0.5) * params.fireflySpeed,
-          ),
-          phase:           Math.random() * Math.PI * 2,
-          pulseSpeed:      2 + Math.random() * 3,
-          glowMaterial:    glowMat,
-          fireflyMaterial: fMat,
-          light:           fLight,
-        };
-
-        fireflyGroup.add(firefly);
-        fireflies.push(firefly);
       }
+
+      (firefly.userData as FireflyData) = {
+        velocity: new THREE.Vector3(
+          (Math.random() - 0.5) * params.fireflySpeed,
+          (Math.random() - 0.5) * params.fireflySpeed,
+          (Math.random() - 0.5) * params.fireflySpeed,
+        ),
+        phase:           Math.random() * Math.PI * 2,
+        pulseSpeed:      2 + Math.random() * 3,
+        glowMaterial:    glowMat,
+        fireflyMaterial: fMat,
+        light:           fLight,
+      };
+
+      fireflyGroup.add(firefly);
+      fireflies.push(firefly);
     }
 
     // ── Mouse tracking (scoped to section) ───────────────────────────────────
@@ -439,6 +472,18 @@ const SpectralGhost = () => {
     };
     section.addEventListener('mousemove', onMouseMove);
 
+    // Touch: tapping or dragging on the section moves the ghost there too.
+    // Passive, so it never blocks scrolling.
+    const onTouch = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      const rect = section.getBoundingClientRect();
+      mouse.x = ((t.clientX - rect.left) / rect.width)  * 2 - 1;
+      mouse.y = -((t.clientY - rect.top)  / rect.height) * 2 + 1;
+    };
+    section.addEventListener('touchstart', onTouch, { passive: true });
+    section.addEventListener('touchmove',  onTouch, { passive: true });
+
     // ── Resize handler ────────────────────────────────────────────────────────
     let resizeTimeout: ReturnType<typeof setTimeout>;
     const onResize = () => {
@@ -448,6 +493,7 @@ const SpectralGhost = () => {
         const h = section.offsetHeight;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        fitToView();
         renderer.setSize(w, h);
         composer.setSize(w, h);
         bloomPass.setSize(w, h);
@@ -499,7 +545,7 @@ const SpectralGhost = () => {
       analogDecayPass.uniforms.uTime.value   = time;
 
       // Ghost follows mouse
-      const targetX = mouse.x * 11;
+      const targetX = mouse.x * followRangeX;
       const targetY = mouse.y * 7;
       const prevPos = ghostGroup.position.clone();
 
@@ -522,23 +568,25 @@ const SpectralGhost = () => {
       ghostMaterial.emissiveIntensity = params.emissiveIntensity + pulse1 + breathe;
 
       // ── Fireflies ──────────────────────────────────────────────────────────
-      if (!isMobile) {
-        fireflies.forEach((ff) => {
-          const ud = ff.userData as FireflyData;
-          const pulse = Math.sin(time + ud.phase * ud.pulseSpeed) * 0.4 + 0.6;
-          ud.glowMaterial.opacity    = params.fireflyGlowIntensity * 0.4 * pulse;
-          ud.fireflyMaterial.opacity = params.fireflyGlowIntensity * 0.9 * pulse;
-          ud.light.intensity         = params.fireflyGlowIntensity * 0.8 * pulse;
-          ud.velocity.x += (Math.random() - 0.5) * 0.001;
-          ud.velocity.y += (Math.random() - 0.5) * 0.001;
-          ud.velocity.z += (Math.random() - 0.5) * 0.001;
-          ud.velocity.clampLength(0, params.fireflySpeed);
-          ff.position.add(ud.velocity);
-          if (Math.abs(ff.position.x) > 30) ud.velocity.x *= -0.5;
-          if (Math.abs(ff.position.y) > 20) ud.velocity.y *= -0.5;
-          if (Math.abs(ff.position.z) > 15) ud.velocity.z *= -0.5;
-        });
-      }
+      fireflies.forEach((ff) => {
+        const ud = ff.userData as FireflyData;
+        const pulse = Math.sin(time + ud.phase * ud.pulseSpeed) * 0.4 + 0.6;
+        ud.glowMaterial.opacity    = params.fireflyGlowIntensity * 0.4 * pulse;
+        ud.fireflyMaterial.opacity = params.fireflyGlowIntensity * 0.9 * pulse;
+        if (ud.light) ud.light.intensity = params.fireflyGlowIntensity * 0.8 * pulse;
+        ud.velocity.x += (Math.random() - 0.5) * 0.001;
+        ud.velocity.y += (Math.random() - 0.5) * 0.001;
+        ud.velocity.z += (Math.random() - 0.5) * 0.001;
+        ud.velocity.clampLength(0, params.fireflySpeed);
+        ff.position.add(ud.velocity);
+        // Turn back toward the middle (always inward, so one can't get stuck
+        // flip-flopping just outside the edge of a narrow phone view).
+        if (Math.abs(ff.position.x) > fireflyBoundX) {
+          ud.velocity.x = -Math.sign(ff.position.x) * Math.abs(ud.velocity.x) * 0.5;
+        }
+        if (Math.abs(ff.position.y) > 20) ud.velocity.y *= -0.5;
+        if (Math.abs(ff.position.z) > 15) ud.velocity.z *= -0.5;
+      });
 
       // Tilt toward mouse
       const mouseDir = new THREE.Vector2(
@@ -586,6 +634,8 @@ const SpectralGhost = () => {
       else window.clearTimeout(warmUpHandle);
       observer.disconnect();
       section.removeEventListener('mousemove', onMouseMove);
+      section.removeEventListener('touchstart', onTouch);
+      section.removeEventListener('touchmove', onTouch);
       window.removeEventListener('resize', onResize);
       if (mouseMovementTimer) clearTimeout(mouseMovementTimer);
 

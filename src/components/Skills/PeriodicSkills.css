@@ -33,6 +33,11 @@
   background-size: 180px;
   opacity: 0.5;
   pointer-events: none;
+  /* Projects (below) has no grain, so the grain made Skills a shade lighter
+     with a visible edge where the two meet during the fade to cream. Fade it
+     out over the bottom of the section so the hand-over is seamless. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 280px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 280px), transparent);
 }
 
 .skills-inner {

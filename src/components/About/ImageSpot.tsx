@@ -23,6 +23,10 @@ export interface ImageSpotProps {
 const TILT_MAX = 25;
 const DRIFT_MAX = 25;
 const SMOOTHING = 0.075;
+// The photo is zoomed a little inside the card (keep in step with the
+// `scale()` on `.about-spot__card img` in About.css) and slides the other way
+// as the card follows the pointer, so its hidden edges come into view.
+const IMG_SCALE = 1.25; // ~80% of the photo visible at rest
 const EDGE_GAP = 12;
 
 const openSize = () => {
@@ -56,8 +60,13 @@ export default function ImageSpot({ src, alt, label }: ImageSpotProps) {
     // leaves; a tap / click / key press toggles it.
     let openedBy: 'hover' | 'click' | 'focus' | null = null;
     let frame: (() => void) | null = null;
+    // Share of the card's drift the photo moves the other way. Set on open
+    // from the card size so the slide never goes past the zoomed margin
+    // (full strength on desktop cards, a little less on small phone cards).
+    let imgDrift = 1;
 
     gsap.set(card, CENTERED);
+    gsap.set(img, { scale: IMG_SCALE });
 
     const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -82,7 +91,7 @@ export default function ImageSpot({ src, alt, label }: ImageSpotProps) {
           rotateX: live.tiltX,
           rotateY: live.tiltY,
         });
-        gsap.set(img, { x: -live.x, y: -live.y });
+        gsap.set(img, { x: -live.x * imgDrift, y: -live.y * imgDrift });
       };
       gsap.ticker.add(frame);
     };
@@ -101,6 +110,8 @@ export default function ImageSpot({ src, alt, label }: ImageSpotProps) {
       spot!.setAttribute('aria-expanded', 'true');
 
       const size = openSize();
+      const margin = ((IMG_SCALE - 1) / 2) * Math.min(size.width, size.height);
+      imgDrift = Math.min(1, margin / DRIFT_MAX);
 
       // Keep the opened card inside the viewport horizontally.
       const r = spot!.getBoundingClientRect();

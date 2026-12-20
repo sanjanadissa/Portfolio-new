@@ -2,7 +2,7 @@
 //  Skills — periodic-table data
 //
 //  Elements are numbered in reading order and fill an 8-column table
-//  (32 elements = an exact 8 × 4 rectangle); the detail card sits on the right.
+//  (30 elements: three full rows of 8, then 6); the detail card sits on the right.
 //
 //  To add or remove a skill, edit the list below. Numbers are assigned
 //  automatically from the order, so they never need to be renumbered by hand.
@@ -60,11 +60,11 @@ const LIST: SkillInput[] = [
   { symbol: 'Ht', name: 'HTML', family: 'frontend', icon: si('html5'), color: '#E34F26' },
   { symbol: 'Cs', name: 'CSS', family: 'frontend', icon: si('css', '8F5BD6'), color: '#8F5BD6' },
   { symbol: 'Tw', name: 'Tailwind CSS', family: 'frontend', icon: si('tailwindcss'), color: '#06B6D4' },
-  { symbol: 'Bs', name: 'Bootstrap', family: 'frontend', icon: si('bootstrap'), color: '#7952B3' },
   { symbol: 'Vi', name: 'Vite', family: 'frontend', icon: si('vite'), color: '#9135FF' },
   { symbol: 'Gs', name: 'GSAP', family: 'frontend', icon: si('gsap'), color: '#0AE448' },
 
   // ── Backend ──────────────────────────────────────────────
+  { symbol: 'Go', name: 'Go', family: 'backend', icon: si('go'), color: '#00ADD8' },
   { symbol: 'Nt', name: '.NET', family: 'backend', icon: si('dotnet', '8B6CFF'), color: '#8B6CFF' },
   { symbol: 'No', name: 'Node.js', family: 'backend', icon: si('nodedotjs'), color: '#5FA04E' },
   { symbol: 'Ex', name: 'Express', family: 'backend', icon: si('express', 'EEE8DC'), color: '#EEE8DC' },
@@ -78,11 +78,9 @@ const LIST: SkillInput[] = [
   { symbol: 'Sp', name: 'Supabase', family: 'databases', icon: si('supabase'), color: '#3FCF8E' },
 
   // ── Tools ────────────────────────────────────────────────
-  { symbol: 'Gt', name: 'Git', family: 'tools', icon: si('git'), color: '#F05032' },
   { symbol: 'Gh', name: 'GitHub', family: 'tools', icon: si('github', 'EEE8DC'), color: '#EEE8DC' },
   { symbol: 'Dk', name: 'Docker', family: 'tools', icon: si('docker'), color: '#2496ED' },
   { symbol: 'Lx', name: 'Linux', family: 'tools', icon: si('linux'), color: '#FCC624' },
-  { symbol: 'Gc', name: 'Google Cloud', family: 'tools', icon: dv('googlecloud/googlecloud-original'), color: '#4285F4' },
   { symbol: 'Fg', name: 'Figma', family: 'tools', icon: dv('figma/figma-original'), color: '#F24E1E' },
 
   // ── AI / ML ──────────────────────────────────────────────

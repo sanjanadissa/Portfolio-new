@@ -4,18 +4,18 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './About.css';
 import InfiniteMarquee from '../InfiniteMarquee/InfiniteMarquee';
 import ImageSpot, { type ImageSpotProps } from './ImageSpot';
-import imgUok from '../../assets/about/uok-computer-science.webp';
-import imgCs from '../../assets/about/computer-science-chip.webp';
-import imgAi from '../../assets/about/artificial-intelligence.webp';
-import imgAward from '../../assets/about/launch26-award.webp';
-import imgTeam from '../../assets/about/launch26-team-coding.webp';
+import imgDsc from '../../assets/about/ds-senanayake-college.webp';
+import imgUok from '../../assets/about/uok-computing-faculty.webp';
+import imgCs from '../../assets/about/computer-science.webp';
+import imgAi from '../../assets/about/ai-brain-chip.webp';
+import imgDev from '../../assets/about/fullstack-dev-setup.webp';
 
 gsap.registerPlugin(ScrollTrigger);
 
 // ── Story ────────────────────────────────────────────────────────────────────
 // Each part is a run of words. `key` parts are set brighter; a part with a
 // `spot` ends with an image square that opens into a photo card.
-// (To add a photo for D.S. Senanayake College later, give that part a `spot`.)
+// Photos are cropped to the open card's 9:7 shape (288 × 224).
 interface Part {
   text: string;
   key?: boolean;
@@ -26,55 +26,58 @@ const STORY: Part[] = [
   { text: "I'm" },
   { text: 'Sanjana Dissanayake.', key: true },
   { text: 'I started my journey at' },
-  { text: 'D.S. Senanayake College,', key: true },
+  {
+    text: 'D.S. Senanayake College',
+    key: true,
+    spot: {
+      src: imgDsc,
+      alt: 'Statue of D.S. Senanayake in front of the D.S. Senanayake College buildings',
+      label: 'D.S. Senanayake College',
+    },
+  },
   { text: 'where curiosity grew into a passion for technology. That journey brought me to the' },
   {
-    text: 'University of Kelaniya,',
+    text: 'University of Kelaniya',
     key: true,
     spot: {
       src: imgUok,
-      alt: 'Department of Computer Science graphic, University of Kelaniya',
+      alt: 'Entrance of the Faculty of Computing & Technology, University of Kelaniya',
       label: 'University of Kelaniya',
     },
   },
   { text: 'where I study' },
   {
-    text: 'Computer Science,',
+    text: 'Computer Science',
     key: true,
     spot: {
       src: imgCs,
-      alt: 'Glowing computer chip labelled Computer Science',
+      alt: 'Computer Science collage of textbooks, code, algorithms and handwritten notes',
       label: 'Computer Science',
     },
   },
   { text: 'specialising in' },
   {
-    text: 'Artificial Intelligence.',
+    text: 'Artificial Intelligence',
     key: true,
     spot: {
       src: imgAi,
-      alt: 'Humanoid AI robot surrounded by points of light',
+      alt: 'Glowing brain marked AI on a circuit board',
       label: 'Artificial Intelligence',
     },
   },
-  { text: 'I turn ideas into' },
+  { text: '. I turn ideas into' },
   {
     text: 'real projects',
     key: true,
-    spot: {
-      src: imgAward,
-      alt: "Our team holding the 1st Runners-Up award at the LAUNCH'26 grand finale",
-      label: "LAUNCH'26 1st Runners-Up",
-    },
   },
   { text: 'through code, working across AI and' },
   {
-    text: 'full-stack development.',
+    text: 'full-stack development',
     key: true,
     spot: {
-      src: imgTeam,
-      alt: "Our team building at laptops during the LAUNCH'26 grand finale",
-      label: "Building at LAUNCH'26",
+      src: imgDev,
+      alt: 'Coding setup at night: a curved monitor full of code and a laptop',
+      label: 'Full-stack development',
     },
   },
 ];
@@ -83,23 +86,34 @@ const Word = ({ word, isKey }: { word: string; isKey?: boolean }) => (
   <span className={`about-word${isKey ? ' is-key' : ''}`}>{word}</span>
 );
 
+// Punctuation that starts a part (e.g. ". I turn ideas into") belongs to the
+// part before it: it's drawn right after that part's last word / image
+// square, with no space, and kept on the same line.
+const LEAD_PUNCT = /^[.,;:!?]+/;
+
 const renderStory = () =>
   STORY.map((part, pi) => {
-    const words = part.text.split(' ');
+    const ownPunct = pi > 0 ? (part.text.match(LEAD_PUNCT)?.[0] ?? '') : '';
+    const text = part.text.slice(ownPunct.length).trim();
+    const trail = STORY[pi + 1]?.text.match(LEAD_PUNCT)?.[0] ?? '';
+    const words = text ? text.split(' ') : [];
     const last = words.length - 1;
     return (
       <Fragment key={pi}>
-        {pi > 0 && ' '}
+        {pi > 0 && words.length > 0 && ' '}
         {words.map((w, wi) => {
           const sep = wi > 0 ? ' ' : '';
-          // Keep the last word and its image square together on one line.
-          if (part.spot && wi === last) {
+          const punct = wi === last && trail ? <Word word={trail} /> : null;
+          // Keep the last word, its image square and any following
+          // punctuation together on one line.
+          if (wi === last && (part.spot || punct)) {
             return (
               <Fragment key={wi}>
                 {sep}
                 <span className="about-nowrap">
                   <Word word={w} isKey={part.key} />
-                  <ImageSpot {...part.spot} />
+                  {part.spot && <ImageSpot {...part.spot} />}
+                  {punct}
                 </span>
               </Fragment>
             );

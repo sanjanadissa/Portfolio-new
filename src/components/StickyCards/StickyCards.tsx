@@ -106,6 +106,7 @@ const StickyCards = () => {
       gsap.set(card, {
         xPercent: -50,
         yPercent: -50 + i * cardYOffset,
+        y: 0,
         scale: 1 - i * cardScaleStep,
         rotationX: 0,
       });
@@ -113,8 +114,73 @@ const StickyCards = () => {
 
     if (header) gsap.set(header, { yPercent: 0 });
 
+    // Card 1 rests low enough to leave room for the "Projects" heading. The
+    // heading scrolls away while card 1 is showing, so the whole stack rises
+    // by `lift` px at the same time: cards 2+ then rest just below the navbar
+    // instead of leaving an empty gap. Card 1's own resting spot is unchanged.
+    let lift = 0;
+    const measureLift = () => {
+      const first = cards[0];
+      if (!first) return;
+      // Top of a resting card (yPercent -50, scale 1) within the section.
+      const restTop = first.offsetTop - first.offsetHeight / 2;
+      // Navbar bottom (see CaseStudyCard.jsx): desktop pill = top 24px + 52px
+      // tall; below 1024px, the menu button = top 20px + 44px tall.
+      const navBottom = window.innerWidth >= 1024 ? 76 : 64;
+      const gap = gsap.utils.clamp(20, 48, window.innerHeight * 0.045);
+      lift = Math.max(0, restTop - (navBottom + gap));
+    };
+    measureLift();
+
     // Track last progress to skip redundant updates on mobile
     let lastProgress = -1;
+
+    const render = (progress: number) => {
+      // Skip redundant updates when progress hasn't changed meaningfully
+      if (isMobile && Math.abs(progress - lastProgress) < 0.001) return;
+      lastProgress = progress;
+
+      const activeIndex = Math.min(
+        Math.floor(progress / segmentSize),
+        totalCards - 1,
+      );
+      const segProgress =
+        (progress - activeIndex * segmentSize) / segmentSize;
+
+      // The stack rises in step with the heading leaving (card 1's segment).
+      const y = -(activeIndex === 0 ? lift * segProgress : lift);
+
+      cards.forEach((card, i) => {
+        if (i < activeIndex) {
+          gsap.set(card, { yPercent: -250, y, rotationX: isApple ? 0 : 35, scale: 0.9 });
+        } else if (i === activeIndex) {
+          gsap.set(card, {
+            yPercent: gsap.utils.interpolate(-50, -250, segProgress),
+            y,
+            rotationX: isApple ? 0 : gsap.utils.interpolate(0, 35, segProgress),
+            scale: gsap.utils.interpolate(1, 0.9, segProgress),
+          });
+        } else {
+          const behindIndex = i - activeIndex;
+          gsap.set(card, {
+            yPercent: -50 + (behindIndex - segProgress) * cardYOffset,
+            y,
+            rotationX: 0,
+            scale: 1 - (behindIndex - segProgress) * cardScaleStep,
+          });
+        }
+      });
+
+      if (header) {
+        if (activeIndex === 0) {
+          gsap.set(header, {
+            yPercent: gsap.utils.interpolate(0, -200, segProgress),
+          });
+        } else {
+          gsap.set(header, { yPercent: -200 });
+        }
+      }
+    };
 
     const trigger = ScrollTrigger.create({
       trigger: section,
@@ -123,50 +189,16 @@ const StickyCards = () => {
       pin: true,
       pinSpacing: true,
       scrub: isMobile ? 1 : 0.5,  // Higher scrub on mobile = smoother, less CPU
-      onUpdate: (self) => {
-        const progress = self.progress;
-
-        // Skip redundant updates when progress hasn't changed meaningfully
-        if (isMobile && Math.abs(progress - lastProgress) < 0.001) return;
-        lastProgress = progress;
-
-        const activeIndex = Math.min(
-          Math.floor(progress / segmentSize),
-          totalCards - 1,
-        );
-        const segProgress =
-          (progress - activeIndex * segmentSize) / segmentSize;
-
-        cards.forEach((card, i) => {
-          if (i < activeIndex) {
-            gsap.set(card, { yPercent: -250, rotationX: isApple ? 0 : 35, scale: 0.9 });
-          } else if (i === activeIndex) {
-            gsap.set(card, {
-              yPercent: gsap.utils.interpolate(-50, -250, segProgress),
-              rotationX: isApple ? 0 : gsap.utils.interpolate(0, 35, segProgress),
-              scale: gsap.utils.interpolate(1, 0.9, segProgress),
-            });
-          } else {
-            const behindIndex = i - activeIndex;
-            gsap.set(card, {
-              yPercent: -50 + (behindIndex - segProgress) * cardYOffset,
-              rotationX: 0,
-              scale: 1 - (behindIndex - segProgress) * cardScaleStep,
-            });
-          }
-        });
-
-        if (header) {
-          if (activeIndex === 0) {
-            gsap.set(header, {
-              yPercent: gsap.utils.interpolate(0, -200, segProgress),
-            });
-          } else {
-            gsap.set(header, { yPercent: -200 });
-          }
-        }
-      },
+      onUpdate: (self) => render(self.progress),
     });
+
+    // Screen size changed (resize / rotate): re-measure and redraw.
+    const onRefresh = () => {
+      measureLift();
+      lastProgress = -1;
+      render(trigger.progress);
+    };
+    ScrollTrigger.addEventListener('refresh', onRefresh);
 
     const originalBg = 'rgb(0, 0, 0)';
     const targetBg = 'rgb(238, 232, 220)';
@@ -203,6 +235,7 @@ const StickyCards = () => {
     }, 0);
 
     return () => {
+      ScrollTrigger.removeEventListener('refresh', onRefresh);
       trigger.kill();
       bgTimeline.scrollTrigger?.kill();
       bgTimeline.kill();

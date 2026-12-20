@@ -102,14 +102,24 @@ const Preloader = ({ onComplete }) => {
   return (
     <>
       <style>{`
+        /* Site palette ("Ink & Bone" + signal orange, see src/index.css):
+           warm near-black surface with the same faint grain as About / Skills,
+           a soft orange glow behind the greeting, bone text, orange dot. */
         .preloader-loading {
+          --pl-grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+          --pl-bg: var(--pf-ink-raised, #0c0b0a);
           width: 100vw;
           height: 100vh;
           position: fixed;
           top: 0;
           left: 0;
           z-index: 9999;
-          background: #1C1D20;
+          background:
+            var(--pl-grain) 0 0 / 180px,
+            radial-gradient(38% 32% at 50% 50%,
+              color-mix(in srgb, var(--pf-accent, #ff5b1f) 11%, transparent),
+              transparent 72%),
+            var(--pl-bg);
         }
         .preloader-loading-round {
           position: absolute;
@@ -121,7 +131,8 @@ const Preloader = ({ onComplete }) => {
         .preloader-curve {
           height: 200%;
           width: 150%;
-          background: #1C1D20;
+          /* same surface as the panel, so there's no seam where they meet */
+          background: var(--pl-grain) 0 0 / 180px, var(--pl-bg);
           border-radius: 50%;
           position: absolute;
           top: 50%;
@@ -144,20 +155,23 @@ const Preloader = ({ onComplete }) => {
           align-items: center;
           gap: 1rem;
           opacity: 0;
-          font-family: 'Raleway', sans-serif;
+          /* the site's heading font (loaded in index.html) */
+          font-family: 'Clash Grotesk', 'Inter', sans-serif;
         }
         .preloader-welcome-text .preloader-dot {
           width: 12px;
           height: 12px;
-          background: white;
+          background: var(--pf-accent, #ff5b1f);
           border-radius: 50%;
           flex-shrink: 0;
+          /* glows like the footer ghost */
+          box-shadow: 0 0 14px 2px color-mix(in srgb, var(--pf-accent, #ff5b1f) 55%, transparent);
         }
         .preloader-welcome-text h2 {
-          color: white;
+          color: var(--pf-bone, #eee8dc);
           font-size: 2.5rem;
           font-weight: 500;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.02em;
           white-space: nowrap;
           margin: 0;
           padding: 0;
